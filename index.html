@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toán 8 Tương Tác Pro - Hình Học Phẳng & Hình Chóp Đều 3D</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -5px rgba(15, 23, 42, 0.06)',
+                        'glow': '0 0 25px rgba(99, 102, 241, 0.35)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- KaTeX for Mathematical Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMath()" crossorigin="anonymous"></script>
+
+    <!-- Three.js r128 for 3D Simulation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" crossorigin="anonymous"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f1f5f9;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 3D Canvas Container */
+        #three-container {
+            width: 100%;
+            height: 100%;
+            min-height: 460px;
+            position: relative;
+            cursor: grab;
+            touch-action: none;
+            background: radial-gradient(circle at 50% 40%, #1e293b 0%, #090d16 100%);
+        }
+        #three-container:active { cursor: grabbing; }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+
+        @keyframes slash {
+            0% { transform: scale(0.4) rotate(-45deg); opacity: 0; }
+            50% { transform: scale(1.4) rotate(0deg); opacity: 1; }
+            100% { transform: scale(1.8) rotate(45deg); opacity: 0; }
+        }
+        .slash-effect { animation: slash 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tab-pane { display: none; animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        .tab-pane.active { display: block; }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4f46e5, #2563eb);
+            border: 3px solid #ffffff;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 3px 10px rgba(79, 70, 229, 0.45);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+
+        /* Glass card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900/95 backdrop-blur-md text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700/80 flex items-center gap-3 max-w-sm">
+            <span id="toast-icon" class="text-xl">✨</span>
+            <p id="toast-msg" class="text-sm font-medium leading-snug"></p>
+        </div>
+    </div>
+
+    <!-- Top Navigation Header -->
+    <header class="bg-gradient-to-r from-slate-950 via-indigo-950 to-blue-950 text-white shadow-xl sticky top-0 z-40 border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3.5 gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 p-0.5 shadow-glow">
+                        <div class="w-full h-full bg-slate-950/80 rounded-[14px] flex items-center justify-center">
+                            <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-blue-100 to-indigo-200 bg-clip-text text-transparent">TOÁN 8 TƯƠNG TÁC</h1>
+                            <span class="px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[10px] font-extrabold uppercase tracking-wider">Lớp 8 • 3D Lab</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-0.5">Tứ Giác • Định Lý Thalès • Hình Chóp Đều 3D</p>
+                    </div>
+                </div>
+
+                <!-- Right Controls -->
+                <div class="flex items-center gap-2.5">
+                    <button id="btn-sound" onclick="toggleSound()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 border border-white/15">
+                        <span id="sound-icon">🔊</span>
+                        <span class="hidden sm:inline" id="sound-label">Âm thanh: Bật</span>
+                    </button>
+
+                    <button onclick="downloadOfflineHTML()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-orange-500/20 transition transform active:scale-95 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        <span>Tải về HTML</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-2.5 pt-1 border-t border-white/10">
+                <button onclick="switchTab('tab-lecture')" id="nav-tab-lecture" class="nav-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 bg-white text-indigo-950 shadow-md">
+                    <span>📚</span> Bài Giảng Lý Thuyết
+                </button>
+                <button onclick="switchTab('tab-3d')" id="nav-tab-3d" class="nav-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 text-slate-300 hover:text-white hover:bg-white/10">
+                    <span>🔺</span> Phòng Thí Nghiệm 3D
+                </button>
+                <button onclick="switchTab('tab-quiz')" id="nav-tab-quiz" class="nav-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 text-slate-300 hover:text-white hover:bg-white/10">
+                    <span>📝</span> Kiểm Tra Đánh Giá
+                </button>
+                <button onclick="switchTab('tab-game')" id="nav-tab-game" class="nav-btn flex-shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 text-slate-300 hover:text-white hover:bg-white/10">
+                    <span>⚔️</span> Đấu Trường Hình Học
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- TAB 1: BÀI GIẢNG LÝ THUYẾT (TOÁN 8)                                   -->
+        <!-- ===================================================================== -->
+        <section id="tab-lecture" class="tab-pane active space-y-6">
+            <!-- Hero Banner -->
+            <div class="relative overflow-hidden bg-gradient-to-br from-indigo-700 via-blue-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl">
+                <div class="absolute -right-10 -top-10 w-64 h-64 bg-indigo-400/20 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="space-y-2.5 max-w-2xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-bold uppercase tracking-wider text-amber-300">
+                            <span>✨</span> Kiến thức trọng tâm Toán 8 (GDPT 2018)
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Sổ Tay Hình Học Lớp 8 Trực Quan</h2>
+                        <p class="text-blue-100/90 text-sm sm:text-base leading-relaxed">Hệ thống hóa toàn bộ kiến thức Tứ giác, Định lý Thalès, Tam giác đồng dạng và Hình chóp đều lớp 8 kèm sơ đồ minh họa trực quan.</p>
+                    </div>
+                    <button onclick="switchTab('tab-3d')" class="flex-shrink-0 px-6 py-3.5 bg-white text-indigo-950 hover:bg-amber-300 font-extrabold rounded-2xl shadow-lg transition transform hover:-translate-y-0.5 flex items-center gap-2">
+                        <span>🚀 Mở Phòng Thí Nghiệm 3D</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Topic Selector Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <button onclick="selectTopic(1)" id="topic-btn-1" class="topic-btn p-4 rounded-2xl border-2 border-indigo-600 bg-white text-left transition-all shadow-soft">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-indigo-600 uppercase tracking-wider">Chuyên đề 01</span>
+                        <span class="text-lg">🔷</span>
+                    </div>
+                    <div class="font-extrabold text-slate-900 mt-1 text-base">Định Lý Pytago & Tứ Giác</div>
+                    <p class="text-xs text-slate-500 mt-0.5">Hình thang cân, bình hành, chữ nhật, thoi, vuông</p>
+                </button>
+                <button onclick="selectTopic(2)" id="topic-btn-2" class="topic-btn p-4 rounded-2xl border-2 border-slate-200/80 bg-white/80 hover:bg-white hover:border-indigo-300 text-left transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Chuyên đề 02</span>
+                        <span class="text-lg">📐</span>
+                    </div>
+                    <div class="font-extrabold text-slate-900 mt-1 text-base">Định Lý Thalès & Đồng Dạng</div>
+                    <p class="text-xs text-slate-500 mt-0.5">Tỉ số đoạn thẳng, đường trung bình, phân giác</p>
+                </button>
+                <button onclick="selectTopic(3)" id="topic-btn-3" class="topic-btn p-4 rounded-2xl border-2 border-slate-200/80 bg-white/80 hover:bg-white hover:border-indigo-300 text-left transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Chuyên đề 03</span>
+                        <span class="text-lg">🔺</span>
+                    </div>
+                    <div class="font-extrabold text-slate-900 mt-1 text-base">Hình Chóp Tam Giác & Tứ Giác Đều</div>
+                    <p class="text-xs text-slate-500 mt-0.5">Diện tích xung quanh, toàn phần, thể tích</p>
+                </button>
+            </div>
+
+            <!-- CHUYÊN ĐỀ 1: PYTAGO & TỨ GIÁC -->
+            <div id="topic-content-1" class="topic-content space-y-6">
+                <div class="glass-card rounded-3xl p-6 shadow-soft">
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 border-b border-slate-100 pb-3.5 mb-5 flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow">1</span>
+                        Định lý Pytago & Tổng các góc của một tứ giác
+                    </h3>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <!-- SVG Diagram -->
+                        <div class="lg:col-span-5 bg-slate-50 rounded-2xl p-4 border border-slate-200/80 flex flex-col items-center">
+                            <svg viewBox="0 0 320 215" class="w-full max-w-xs h-auto">
+                                <defs>
+                                    <linearGradient id="triGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#c7d2fe" stop-opacity="0.75"/>
+                                        <stop offset="100%" stop-color="#e0e7ff" stop-opacity="0.3"/>
+                                    </linearGradient>
+                                </defs>
+                                <polygon points="60,175 260,175 60,45" fill="url(#triGrad)" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+                                <polyline points="60,160 75,160 75,175" fill="none" stroke="#e11d48" stroke-width="2"/>
+                                <text x="42" y="182" font-size="15" font-weight="800" fill="#1e3a8a">A</text>
+                                <text x="54" y="36" font-size="15" font-weight="800" fill="#1e3a8a">B</text>
+                                <text x="266" y="182" font-size="15" font-weight="800" fill="#1e3a8a">C</text>
+                                <text x="42" y="115" font-size="14" font-weight="700" fill="#4338ca">c</text>
+                                <text x="155" y="194" font-size="14" font-weight="700" fill="#4338ca">b</text>
+                                <text x="165" y="102" font-size="15" font-weight="800" fill="#e11d48">a (huyền)</text>
+                            </svg>
+                            <p class="text-xs text-slate-500 mt-1 text-center">$\triangle ABC$ vuông tại $A \Leftrightarrow BC^2 = AB^2 + AC^2$</p>
+                        </div>
+
+                        <!-- Formulas -->
+                        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="p-4 rounded-2xl bg-blue-50/80 border border-blue-200/70 hover:shadow-md transition">
+                                <div class="text-xs font-extrabold text-blue-700 uppercase tracking-wider mb-1">Định lý Pytago thuận</div>
+                                <div class="text-base font-bold text-slate-900">$$a^2 = b^2 + c^2$$</div>
+                                <p class="text-xs text-slate-600 mt-1">Bình phương cạnh huyền bằng tổng bình phương hai cạnh góc vuông.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200/70 hover:shadow-md transition">
+                                <div class="text-xs font-extrabold text-indigo-700 uppercase tracking-wider mb-1">Định lý Pytago đảo</div>
+                                <div class="text-base font-bold text-slate-900">$$BC^2 = AB^2 + AC^2 \Rightarrow \widehat{A} = 90^\circ$$</div>
+                                <p class="text-xs text-slate-600 mt-1">Dùng để chứng minh một tam giác là tam giác vuông.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-rose-50/80 border border-rose-200/70 hover:shadow-md transition sm:col-span-2">
+                                <div class="text-xs font-extrabold text-rose-700 uppercase tracking-wider mb-1">Tổng các góc của một tứ giác</div>
+                                <div class="text-base font-bold text-slate-900">$$\widehat{A} + \widehat{B} + \widehat{C} + \widehat{D} = 360^\circ$$</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sơ đồ các loại tứ giác đặc biệt -->
+                <div class="glass-card rounded-3xl p-6 shadow-soft">
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 border-b border-slate-100 pb-3.5 mb-5 flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-sm shadow">2</span>
+                        Tính chất & Dấu hiệu nhận biết các tứ giác đặc biệt
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:-translate-y-1 transition">
+                            <span class="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-extrabold mb-2">Hình thang cân</span>
+                            <p class="text-xs text-slate-700 leading-relaxed">Hình thang có <strong>hai góc kề một đáy bằng nhau</strong> hoặc <strong>hai đường chéo bằng nhau</strong>.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:-translate-y-1 transition">
+                            <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold mb-2">Hình bình hành</span>
+                            <p class="text-xs text-slate-700 leading-relaxed">Các cạnh đối song song và bằng nhau; các góc đối bằng nhau; <strong>hai đường chéo cắt nhau tại trung điểm mỗi đường</strong>.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:-translate-y-1 transition">
+                            <span class="inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold mb-2">Hình chữ nhật</span>
+                            <p class="text-xs text-slate-700 leading-relaxed">Tứ giác có 3 góc vuông; Hình bình hành có <strong>1 góc vuông</strong> hoặc <strong>2 đường chéo bằng nhau</strong>.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:-translate-y-1 transition">
+                            <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold mb-2">Hình thoi</span>
+                            <p class="text-xs text-slate-700 leading-relaxed">Tứ giác có 4 cạnh bằng nhau; Hình bình hành có <strong>2 cạnh kề bằng nhau</strong> hoặc <strong>2 đường chéo vuông góc</strong>.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 hover:-translate-y-1 transition sm:col-span-2">
+                            <span class="inline-block px-3 py-1 rounded-full bg-amber-200 text-amber-950 text-xs font-extrabold mb-2">Hình vuông (Vừa là HCN, vừa là Hình thoi)</span>
+                            <p class="text-xs text-slate-700 leading-relaxed">4 cạnh bằng nhau và 4 góc vuông. Hai đường chéo <strong>bằng nhau, vuông góc với nhau và cắt nhau tại trung điểm</strong> mỗi đường.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHUYÊN ĐỀ 2: THALÈS & TAM GIÁC ĐỒNG DẠNG -->
+            <div id="topic-content-2" class="topic-content hidden space-y-6">
+                <div class="glass-card rounded-3xl p-6 shadow-soft">
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 border-b border-slate-100 pb-3.5 mb-5 flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow">1</span>
+                        Định lý Thalès, Đường trung bình & Tính chất đường phân giác
+                    </h3>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <div class="lg:col-span-5 bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col items-center">
+                            <svg viewBox="0 0 300 230" class="w-full max-w-xs h-auto">
+                                <polygon points="150,25 45,200 255,200" fill="#eff6ff" stroke="#1e3a8a" stroke-width="2.5" stroke-linejoin="round"/>
+                                <line x1="97.5" y1="112.5" x2="202.5" y2="112.5" stroke="#e11d48" stroke-width="2.5"/>
+                                <line x1="150" y1="25" x2="132" y2="200" stroke="#059669" stroke-width="2" stroke-dasharray="5,4"/>
+                                <text x="145" y="18" font-size="14" font-weight="800" fill="#1e3a8a">A</text>
+                                <text x="30" y="206" font-size="14" font-weight="800" fill="#1e3a8a">B</text>
+                                <text x="260" y="206" font-size="14" font-weight="800" fill="#1e3a8a">C</text>
+                                <text x="78" y="114" font-size="14" font-weight="800" fill="#e11d48">M</text>
+                                <text x="208" y="114" font-size="14" font-weight="800" fill="#e11d48">N</text>
+                                <text x="127" y="216" font-size="14" font-weight="800" fill="#059669">D</text>
+                            </svg>
+                            <p class="text-xs text-slate-500 mt-1 text-center">$MN \parallel BC$ (Định lý Thalès) và $AD$ là phân giác góc $A$</p>
+                        </div>
+
+                        <div class="lg:col-span-7 space-y-3">
+                            <div class="p-4 rounded-2xl bg-rose-50/80 border border-rose-200/70">
+                                <h4 class="font-extrabold text-rose-900 text-sm">1. Định lý Thalès ($MN \parallel BC$)</h4>
+                                <p class="text-sm text-slate-700 mt-1">$$\frac{AM}{AB} = \frac{AN}{AC} \quad ; \quad \frac{AM}{MB} = \frac{AN}{NC} \quad ; \quad \frac{MB}{AB} = \frac{NC}{AC}$$</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200/70">
+                                <h4 class="font-extrabold text-indigo-900 text-sm">2. Đường trung bình của tam giác</h4>
+                                <p class="text-sm text-slate-700 mt-1">Nếu $M, N$ lần lượt là trung điểm của $AB, AC$ thì $MN \parallel BC$ và $MN = \frac{1}{2}BC$.</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200/70">
+                                <h4 class="font-extrabold text-emerald-900 text-sm">3. Tính chất đường phân giác ($AD$ là phân giác $\widehat{BAC}$)</h4>
+                                <p class="text-sm text-slate-700 mt-1">$$\frac{DB}{DC} = \frac{AB}{AC}$$</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-6 shadow-soft">
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 border-b border-slate-100 pb-3.5 mb-5 flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-sm shadow">2</span>
+                        Ba trường hợp đồng dạng của hai tam giác ($\triangle A'B'C' \backsim \triangle ABC$ tỉ số $k$)
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="text-xs font-extrabold text-blue-700 uppercase">Trường hợp 1 (c.c.c)</div>
+                            <div class="text-sm font-bold text-slate-900 mt-2">$$\frac{A'B'}{AB} = \frac{B'C'}{BC} = \frac{A'C'}{AC} = k$$</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="text-xs font-extrabold text-indigo-700 uppercase">Trường hợp 2 (c.g.c)</div>
+                            <div class="text-sm font-bold text-slate-900 mt-2">$$\frac{A'B'}{AB} = \frac{A'C'}{AC} \text{ và } \widehat{A'} = \widehat{A}$$</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="text-xs font-extrabold text-emerald-700 uppercase">Trường hợp 3 (g.g)</div>
+                            <div class="text-sm font-bold text-slate-900 mt-2">$$\widehat{A'} = \widehat{A} \text{ và } \widehat{B'} = \widehat{B}$$</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHUYÊN ĐỀ 3: HÌNH CHÓP TAM GIÁC ĐỀU & HÌNH CHÓP TỨ GIÁC ĐỀU -->
+            <div id="topic-content-3" class="topic-content hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- HÌNH CHÓP TAM GIÁC ĐỀU -->
+                    <div class="glass-card rounded-3xl p-6 shadow-soft flex flex-col justify-between hover:-translate-y-1 transition-all">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">Hình khối trực quan 1</span>
+                                <span class="text-3xl">🔺</span>
+                            </div>
+                            <h3 class="text-xl font-extrabold text-slate-900 mb-2">Hình Chóp Tam Giác Đều ($S.ABC$)</h3>
+                            <p class="text-sm text-slate-600 mb-4">Đáy là <strong>tam giác đều</strong> cạnh $a$, các mặt bên là <strong>3 tam giác cân</strong> bằng nhau. Chân đường cao $SO$ trùng với trọng tâm $O$ của đáy.</p>
+                            <div class="space-y-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200/70 text-sm">
+                                <div><strong>Diện tích xung quanh ($d$: trung đoạn):</strong> $$S_{xq} = p \cdot d = \frac{3a \cdot d}{2}$$</div>
+                                <div><strong>Diện tích toàn phần:</strong> $$S_{tp} = S_{xq} + S_{\text{đáy}} = \frac{3ad}{2} + \frac{a^2\sqrt{3}}{4}$$</div>
+                                <div><strong>Thể tích hình chóp:</strong> $$V = \frac{1}{3} S_{\text{đáy}} \cdot h$$</div>
+                            </div>
+                        </div>
+                        <button onclick="open3DWithShape('tri_pyramid')" class="mt-5 w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
+                            Mô phỏng 3D Hình Chóp Tam Giác Đều →
+                        </button>
+                    </div>
+
+                    <!-- HÌNH CHÓP TỨ GIÁC ĐỀU -->
+                    <div class="glass-card rounded-3xl p-6 shadow-soft flex flex-col justify-between hover:-translate-y-1 transition-all">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">Hình khối trực quan 2</span>
+                                <span class="text-3xl">⛺</span>
+                            </div>
+                            <h3 class="text-xl font-extrabold text-slate-900 mb-2">Hình Chóp Tứ Giác Đều ($S.ABCD$)</h3>
+                            <p class="text-sm text-slate-600 mb-4">Đáy là <strong>hình vuông</strong> cạnh $a$, các mặt bên là <strong>4 tam giác cân</strong> bằng nhau. Chân đường cao $SO$ trùng với giao điểm hai đường chéo đáy.</p>
+                            <div class="space-y-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200/70 text-sm">
+                                <div><strong>Diện tích xung quanh ($d$: trung đoạn):</strong> $$S_{xq} = p \cdot d = 2a \cdot d$$</div>
+                                <div><strong>Diện tích toàn phần:</strong> $$S_{tp} = S_{xq} + S_{\text{đáy}} = 2ad + a^2$$</div>
+                                <div><strong>Thể tích hình chóp:</strong> $$V = \frac{1}{3} S_{\text{đáy}} \cdot h = \frac{1}{3} a^2 h$$</div>
+                            </div>
+                        </div>
+                        <button onclick="open3DWithShape('quad_pyramid')" class="mt-5 w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">
+                            Mô phỏng 3D Hình Chóp Tứ Giác Đều →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 2: PHÒNG THÍ NGHIỆM 3D TƯƠNG TÁC (HÌNH CHÓP ĐỀU - TOÁN 8)        -->
+        <!-- ===================================================================== -->
+        <section id="tab-3d" class="tab-pane space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Left Panel: 3D Viewport (7 cols) -->
+                <div class="lg:col-span-7 flex flex-col gap-3">
+                    <div class="glass-card p-3 rounded-2xl shadow-soft flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="set3DShape('quad_pyramid')" id="shape-btn-quad_pyramid" class="shape-3d-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow transition">
+                                ⛺ Chóp Tứ Giác Đều
+                            </button>
+                            <button onclick="set3DShape('tri_pyramid')" id="shape-btn-tri_pyramid" class="shape-3d-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                                🔺 Chóp Tam Giác Đều
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="reset3DCamera()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1">
+                                <span>🎯</span> Góc chuẩn
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Three.js Canvas Wrapper -->
+                    <div class="relative rounded-3xl shadow-xl border border-slate-700/50 overflow-hidden h-[460px] sm:h-[540px]">
+                        <div id="three-container"></div>
+                        
+                        <!-- Legend Overlay -->
+                        <div class="absolute top-3.5 left-3.5 bg-slate-950/75 backdrop-blur-md text-white p-3.5 rounded-2xl border border-white/15 text-xs space-y-2 pointer-events-none shadow-lg">
+                            <div class="font-extrabold text-amber-300 uppercase tracking-wider text-[11px]">Chú thích hình chóp</div>
+                            <div class="flex items-center gap-2"><span class="w-3.5 h-1 bg-rose-500 inline-block rounded-full"></span> Cạnh đáy ($a$)</div>
+                            <div class="flex items-center gap-2"><span class="w-3.5 h-1 bg-emerald-400 inline-block rounded-full"></span> Đường cao ($h = SO$)</div>
+                            <div class="flex items-center gap-2"><span class="w-3.5 h-1 bg-amber-400 inline-block rounded-full"></span> Trung đoạn ($d = SH$)</div>
+                        </div>
+
+                        <!-- Gesture Hint -->
+                        <div class="absolute bottom-3.5 left-3.5 right-3.5 flex flex-wrap justify-between items-center gap-2 pointer-events-none">
+                            <span class="bg-slate-950/75 text-slate-200 px-3.5 py-1.5 rounded-xl text-xs backdrop-blur-md border border-white/10">
+                                🖱️ Kéo chuột xoay 360° • Cuộn thu phóng
+                            </span>
+                            <button onclick="toggleAutoRotate()" id="btn-autorotate" class="pointer-events-auto bg-indigo-600/90 hover:bg-indigo-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-lg border border-indigo-400/30 transition">
+                                🔄 Tự xoay: Bật
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Controls & Real-time Calculations (5 cols) -->
+                <div class="lg:col-span-5 space-y-5">
+                    <!-- Dimension Sliders -->
+                    <div class="glass-card p-5 rounded-3xl shadow-soft space-y-4">
+                        <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2 border-b border-slate-100 pb-3">
+                            <span>🎛️</span> Điều chỉnh kích thước hình chóp
+                        </h3>
+
+                        <!-- Base Edge a -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-sm items-center">
+                                <label for="slider-a" class="font-bold text-slate-700">Độ dài cạnh đáy ($a$):</label>
+                                <span class="font-mono font-bold text-rose-600 bg-rose-50 border border-rose-200/70 px-2.5 py-0.5 rounded-lg"><span id="val-a">6.0</span> cm</span>
+                            </div>
+                            <input type="range" id="slider-a" min="2" max="12" step="0.5" value="6" oninput="update3DParams()">
+                            <div class="flex justify-between text-[11px] font-medium text-slate-400">
+                                <span>2 cm</span><span>7 cm</span><span>12 cm</span>
+                            </div>
+                        </div>
+
+                        <!-- Height h -->
+                        <div class="space-y-1.5 pt-2">
+                            <div class="flex justify-between text-sm items-center">
+                                <label for="slider-h" class="font-bold text-slate-700">Chiều cao hình chóp ($h$):</label>
+                                <span class="font-mono font-bold text-emerald-600 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-lg"><span id="val-h">4.0</span> cm</span>
+                            </div>
+                            <input type="range" id="slider-h" min="2" max="14" step="0.5" value="4" oninput="update3DParams()">
+                            <div class="flex justify-between text-[11px] font-medium text-slate-400">
+                                <span>2 cm</span><span>8 cm</span><span>14 cm</span>
+                            </div>
+                        </div>
+
+                        <!-- Display Modes -->
+                        <div class="pt-2">
+                            <label class="block text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2">Chế độ quan sát mô hình</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="set3DMode('solid')" id="mode-btn-solid" class="mode-3d-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-indigo-950 text-white shadow transition">
+                                    💎 Trong suốt
+                                </button>
+                                <button onclick="set3DMode('wireframe')" id="mode-btn-wireframe" class="mode-3d-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                                    🕸️ Khung lưới
+                                </button>
+                                <button onclick="set3DMode('section')" id="mode-btn-section" class="mode-3d-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                                    📐 Tam giác $SOH$
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Calculation Dashboard -->
+                    <div class="glass-card p-5 rounded-3xl shadow-soft">
+                        <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2 border-b border-slate-100 pb-3 mb-3">
+                            <span>🧮</span> Bảng tính toán thông số trực tiếp
+                        </h3>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead>
+                                    <tr class="text-xs text-slate-500 border-b border-slate-200">
+                                        <th class="pb-2.5 font-bold">Đại lượng</th>
+                                        <th class="pb-2.5 font-bold text-right">Công thức</th>
+                                        <th class="pb-2.5 font-bold text-right">Giá trị</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr>
+                                        <td class="py-2.5 font-semibold text-slate-700">Nửa chu vi đáy ($p$)</td>
+                                        <td class="py-2.5 text-right text-xs text-slate-500" id="formula-p">$2a$</td>
+                                        <td class="py-2.5 text-right font-mono font-bold text-indigo-700" id="calc-p">12.00 cm</td>
+                                    </tr>
+                                    <tr class="bg-amber-50/70">
+                                        <td class="py-2.5 font-semibold text-amber-950">Trung đoạn ($d$)</td>
+                                        <td class="py-2.5 text-right text-xs text-amber-800">$\sqrt{h^2 + OH^2}$</td>
+                                        <td class="py-2.5 text-right font-mono font-bold text-amber-700" id="calc-d">5.00 cm</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2.5 font-semibold text-slate-700">Diện tích đáy ($S_{\text{đáy}}$)</td>
+                                        <td class="py-2.5 text-right text-xs text-slate-500" id="formula-sb">$a^2$</td>
+                                        <td class="py-2.5 text-right font-mono font-bold text-indigo-700" id="calc-sb">36.00 cm²</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2.5 font-semibold text-slate-700">Diện tích xung quanh ($S_{xq}$)</td>
+                                        <td class="py-2.5 text-right text-xs text-slate-500">$p \cdot d$</td>
+                                        <td class="py-2.5 text-right font-mono font-bold text-blue-700" id="calc-sxq">60.00 cm²</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2.5 font-semibold text-slate-700">Diện tích toàn phần ($S_{tp}$)</td>
+                                        <td class="py-2.5 text-right text-xs text-slate-500">$S_{xq} + S_{\text{đáy}}$</td>
+                                        <td class="py-2.5 text-right font-mono font-bold text-purple-700" id="calc-stp">96.00 cm²</td>
+                                    </tr>
+                                    <tr class="bg-emerald-50/80">
+                                        <td class="py-3 font-extrabold text-emerald-950">Thể tích hình chóp ($V$)</td>
+                                        <td class="py-3 text-right text-xs text-emerald-800">$\frac{1}{3} S_{\text{đáy}} \cdot h$</td>
+                                        <td class="py-3 text-right font-mono font-extrabold text-emerald-700" id="calc-v">48.00 cm³</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 3: KIỂM TRA TRẮC NGHIỆM CHẤM ĐIỂM (TOÁN 8)                        -->
+        <!-- ===================================================================== -->
+        <section id="tab-quiz" class="tab-pane space-y-6">
+            <!-- Quiz Header & Timer -->
+            <div class="glass-card p-5 rounded-3xl shadow-soft flex flex-wrap items-center justify-between gap-4 sticky top-24 z-30">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Đề Kiểm Tra Tổng Hợp Hình Học Lớp 8</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">12 câu hỏi trắc nghiệm • Thang điểm 10 • Lời giải chi tiết</p>
+                </div>
+
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <div class="bg-slate-100 px-4 py-2 rounded-2xl border border-slate-200 flex items-center gap-2.5">
+                        <span class="text-lg">⏱️</span>
+                        <div>
+                            <div class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Thời gian</div>
+                            <div id="quiz-timer" class="text-base font-extrabold text-indigo-700 font-mono">15:00</div>
+                        </div>
+                    </div>
+
+                    <button id="btn-submit-quiz" onclick="submitQuiz()" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition transform active:scale-95">
+                        ✅ Nộp bài
+                    </button>
+                    <button id="btn-retry-quiz" onclick="resetQuiz()" class="hidden px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-lg transition transform active:scale-95">
+                        🔄 Làm lại đề
+                    </button>
+                </div>
+            </div>
+
+            <!-- Score Result Banner -->
+            <div id="quiz-result-banner" class="hidden bg-gradient-to-r from-indigo-950 via-blue-900 to-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-xl border border-white/10">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-6">
+                    <div class="space-y-1.5 text-center sm:text-left">
+                        <span id="quiz-rank-badge" class="inline-block px-3.5 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold uppercase tracking-wider">Xếp loại: Giỏi</span>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold mt-2">Điểm số của bạn: <span id="quiz-score-val" class="text-amber-300 font-mono">0.0</span> / 10</h3>
+                        <p id="quiz-summary-text" class="text-blue-200 text-sm">Bạn đã trả lời đúng 0/12 câu hỏi. Xem lời giải chi tiết từng câu bên dưới!</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <div class="bg-white/10 backdrop-blur-md px-5 py-3.5 rounded-2xl text-center border border-white/15">
+                            <div class="text-2xl font-extrabold text-emerald-400 font-mono" id="quiz-correct-count">0</div>
+                            <div class="text-xs text-blue-200 font-medium">Câu đúng</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-md px-5 py-3.5 rounded-2xl text-center border border-white/15">
+                            <div class="text-2xl font-extrabold text-rose-400 font-mono" id="quiz-wrong-count">0</div>
+                            <div class="text-xs text-blue-200 font-medium">Câu sai</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Questions List (9 cols) -->
+                <div id="quiz-questions-container" class="lg:col-span-9 space-y-5"></div>
+
+                <!-- Question Palette Sidebar (3 cols) -->
+                <div class="lg:col-span-3 glass-card p-5 rounded-3xl shadow-soft sticky top-48">
+                    <h4 class="font-extrabold text-slate-900 text-sm uppercase tracking-wider mb-3 flex items-center justify-between">
+                        <span>Bảng câu hỏi</span>
+                        <span id="quiz-progress-text" class="text-xs font-mono text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">0/12</span>
+                    </h4>
+                    <div id="quiz-palette" class="grid grid-cols-4 gap-2 mb-4"></div>
+                    <div class="space-y-1.5 text-xs text-slate-500 border-t border-slate-100 pt-3">
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-indigo-600 inline-block"></span> Đã chọn đáp án</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-300 inline-block"></span> Chưa làm</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Đúng (sau khi nộp)</div>
+                        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> Sai (sau khi nộp)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 4: ĐẤU TRƯỜNG HÌNH HỌC (RPG MINI-GAME - TOÁN 8)                   -->
+        <!-- ===================================================================== -->
+        <section id="tab-game" class="tab-pane space-y-6">
+            <div class="bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-950 rounded-3xl p-6 sm:p-8 text-white shadow-2xl border border-indigo-500/30 relative overflow-hidden">
+                <div class="absolute top-0 left-1/4 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute bottom-0 right-1/4 w-96 h-96 bg-rose-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                <!-- Start Screen -->
+                <div id="game-start-screen" class="relative z-10 text-center max-w-xl mx-auto py-8 space-y-6">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-widest">
+                        <span>⚔️</span> Chế độ thử thách tốc độ
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Đấu Trường Hình Học Lớp 8</h2>
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                        Hóa thân thành <strong>Hiệp Sĩ Toán 8</strong>! Trả lời đúng các câu hỏi hình học lớp 8 để tung chiêu thức tiêu diệt <strong>Chúa Tể Hình Chóp</strong>. Trả lời liên tiếp đúng sẽ kích hoạt <strong>Combo x2 sát thương</strong>!
+                    </p>
+                    <div class="grid grid-cols-3 gap-3 text-center">
+                        <div class="bg-white/5 border border-white/10 p-3 rounded-2xl">
+                            <div class="text-xl mb-1">❤️</div>
+                            <div class="text-xs text-slate-400">Máu người chơi</div>
+                            <div class="font-extrabold text-sm">100 HP</div>
+                        </div>
+                        <div class="bg-white/5 border border-white/10 p-3 rounded-2xl">
+                            <div class="text-xl mb-1">👹</div>
+                            <div class="text-xs text-slate-400">Máu Boss</div>
+                            <div class="font-extrabold text-sm">150 HP</div>
+                        </div>
+                        <div class="bg-white/5 border border-white/10 p-3 rounded-2xl">
+                            <div class="text-xl mb-1">🔥</div>
+                            <div class="text-xs text-slate-400">Điểm cao nhất</div>
+                            <div id="game-highscore" class="font-extrabold text-sm text-amber-300 font-mono">0</div>
+                        </div>
+                    </div>
+                    <button onclick="startGame()" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-base shadow-xl shadow-orange-500/25 transition transform hover:scale-105 active:scale-95">
+                        🔥 Bắt Đầu Chiến Đấu!
+                    </button>
+                </div>
+
+                <!-- Active Battle Screen -->
+                <div id="game-battle-screen" class="hidden relative z-10 space-y-6">
+                    <!-- Top HUD -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 bg-white/5 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+                        <div class="flex items-center gap-4">
+                            <div>
+                                <div class="text-[11px] text-slate-400 uppercase font-bold">Điểm số</div>
+                                <div id="game-score" class="text-xl font-extrabold text-amber-300 font-mono">0</div>
+                            </div>
+                            <div class="h-8 w-px bg-white/10"></div>
+                            <div>
+                                <div class="text-[11px] text-slate-400 uppercase font-bold">Chuỗi Combo</div>
+                                <div id="game-combo" class="text-xl font-extrabold text-emerald-400 font-mono">x1</div>
+                            </div>
+                        </div>
+                        <button onclick="startGame()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">
+                            🔄 Chơi lại
+                        </button>
+                    </div>
+
+                    <!-- Battle Stage: Hero vs Boss -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center py-2">
+                        <!-- Hero Card -->
+                        <div id="hero-box" class="bg-blue-950/60 border border-blue-400/30 p-5 rounded-3xl flex items-center gap-4 relative">
+                            <div class="text-5xl sm:text-6xl animate-float select-none">🧙‍♂️</div>
+                            <div class="flex-grow space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-extrabold text-blue-200 text-base">Hiệp Sĩ Toán 8</span>
+                                    <span id="hero-hp-text" class="font-mono text-xs font-bold text-emerald-400">100 / 100 HP</span>
+                                </div>
+                                <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-white/10">
+                                    <div id="hero-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300" style="width: 100%"></div>
+                                </div>
+                                <p class="text-xs text-blue-300/80">Sẵn sàng tung đòn phản công!</p>
+                            </div>
+                        </div>
+
+                        <!-- Boss Card -->
+                        <div id="boss-box" class="bg-rose-950/60 border border-rose-400/30 p-5 rounded-3xl flex items-center gap-4 relative">
+                            <div id="slash-fx" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                                <span class="text-6xl slash-effect">💥</span>
+                            </div>
+                            <div class="text-5xl sm:text-6xl animate-float select-none" style="animation-delay: 0.6s;">🐉</div>
+                            <div class="flex-grow space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-extrabold text-rose-200 text-base">Chúa Tể Hình Chóp</span>
+                                    <span id="boss-hp-text" class="font-mono text-xs font-bold text-rose-400">150 / 150 HP</span>
+                                </div>
+                                <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-white/10">
+                                    <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-orange-500 rounded-full transition-all duration-300" style="width: 100%"></div>
+                                </div>
+                                <p id="battle-log" class="text-xs text-amber-300 font-medium">Hãy chọn đáp án đúng để tấn công!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question Box -->
+                    <div class="bg-white text-slate-900 p-6 rounded-3xl shadow-xl space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold uppercase">Thử thách chiến đấu</span>
+                            <span id="game-q-num" class="text-xs font-bold text-slate-400">Câu 1</span>
+                        </div>
+                        <div id="game-question-text" class="text-base sm:text-lg font-extrabold text-slate-900 leading-relaxed"></div>
+                        <div id="game-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1"></div>
+                    </div>
+                </div>
+
+                <!-- Game Over / Victory Screen -->
+                <div id="game-end-screen" class="hidden relative z-10 text-center max-w-lg mx-auto py-8 space-y-5">
+                    <div id="game-end-icon" class="text-6xl">🏆</div>
+                    <h2 id="game-end-title" class="text-3xl font-extrabold text-amber-300">CHIẾN THẮNG VANG DỘI!</h2>
+                    <p id="game-end-desc" class="text-slate-300 text-sm sm:text-base">Bạn đã đánh bại Chúa Tể Hình Chóp và bảo vệ thành công Vương Quốc Toán 8!</p>
+                    <div class="bg-white/10 border border-white/15 p-4 rounded-2xl inline-block px-8">
+                        <div class="text-xs text-slate-300 uppercase font-bold">Tổng điểm đạt được</div>
+                        <div id="game-final-score" class="text-3xl font-extrabold text-amber-300 font-mono mt-1">0</div>
+                    </div>
+                    <div>
+                        <button onclick="startGame()" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-sm shadow-lg transition transform hover:scale-105">
+                            ⚔️ Chơi Lại Trận Mới
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div class="font-semibold text-slate-700">Toán 8 Tương Tác • Học liệu số Hình học Lớp 8 & Mô phỏng 3D (GDPT 2018)</div>
+            <div>Hỗ trợ hiển thị công thức KaTeX & Đồ họa WebGL Three.js</div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT LOGIC (AUDIO, MATH, THREE.JS 3D, QUIZ, RPG BATTLE)         -->
+    <!-- ===================================================================== -->
+    <script>
+        // ---------------------------------------------------------------------
+        // 1. AUDIO SYNTHESIZER
+        // ---------------------------------------------------------------------
+        let soundEnabled = true;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(freq, type = 'sine', duration = 0.15, vol = 0.12) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 'triangle', 0.12, 0.15);
+            setTimeout(() => playTone(659.25, 'triangle', 0.15, 0.15), 90);
+            setTimeout(() => playTone(783.99, 'triangle', 0.25, 0.15), 180);
+        }
+
+        function playErrorSound() {
+            playTone(220, 'sawtooth', 0.18, 0.12);
+            setTimeout(() => playTone(165, 'sawtooth', 0.25, 0.12), 140);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
+            showToast(soundEnabled ? 'Đã bật hiệu ứng âm thanh' : 'Đã tắt âm thanh', soundEnabled ? '🔊' : '🔇');
+        }
+
+        // ---------------------------------------------------------------------
+        // 2. TOAST & KATEX RENDERING & TAB NAVIGATION
+        // ---------------------------------------------------------------------
+        let toastTimeout;
+        function showToast(msg, icon = '✨') {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            box.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        function renderMath(el = document.body) {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(el, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        function switchTab(tabId) {
+            playTone(440, 'sine', 0.08, 0.08);
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-indigo-950', 'shadow-md');
+                btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-white/10');
+            });
+            const activeBtn = document.getElementById('nav-' + tabId);
+            activeBtn.classList.add('bg-white', 'text-indigo-950', 'shadow-md');
+            activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-white/10');
+
+            if (tabId === 'tab-3d') {
+                setTimeout(() => {
+                    onWindowResize();
+                }, 60);
+            }
+        }
+
+        function selectTopic(topicNum) {
+            playTone(500, 'sine', 0.08, 0.08);
+            [1, 2, 3].forEach(i => {
+                const btn = document.getElementById('topic-btn-' + i);
+                const content = document.getElementById('topic-content-' + i);
+                if (i === topicNum) {
+                    btn.classList.add('border-indigo-600', 'bg-white', 'shadow-soft');
+                    btn.classList.remove('border-slate-200/80', 'bg-white/80');
+                    btn.querySelector('span').classList.replace('text-slate-500', 'text-indigo-600');
+                    content.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('border-indigo-600', 'bg-white', 'shadow-soft');
+                    btn.classList.add('border-slate-200/80', 'bg-white/80');
+                    btn.querySelector('span').classList.replace('text-indigo-600', 'text-slate-500');
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+        function open3DWithShape(shape) {
+            switchTab('tab-3d');
+            set3DShape(shape);
+        }
+
+        function downloadOfflineHTML() {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'BaiGiang_Toan8_3D_Pro.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Đang tải xuống file HTML Toán 8 học offline!', '📥');
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. THREE.JS 3D LABORATORY (REGULAR PYRAMIDS - TOÁN 8)
+        // ---------------------------------------------------------------------
+        let scene, camera, renderer, shapeGroup;
+        let currentShape = 'quad_pyramid';
+        let currentMode = 'solid';
+        let autoRotate = true;
+        let isDragging = false;
+        let prevMouse = { x: 0, y: 0 };
+        let spherical = { radius: 22, theta: 0.65, phi: 1.12 };
+
+        function init3D() {
+            const container = document.getElementById('three-container');
+            if (!container) return;
+
+            scene = new THREE.Scene();
+
+            const w = container.clientWidth || 600;
+            const h = container.clientHeight || 480;
+            camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(w, h);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight1.position.set(12, 20, 15);
+            scene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0x818cf8, 0.5);
+            dirLight2.position.set(-15, -10, -10);
+            scene.add(dirLight2);
+
+            const grid = new THREE.GridHelper(24, 24, 0x334155, 0x1e293b);
+            grid.position.y = -5.5;
+            scene.add(grid);
+
+            shapeGroup = new THREE.Group();
+            scene.add(shapeGroup);
+
+            const dom = renderer.domElement;
+            dom.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('pointerup', () => { isDragging = false; });
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevMouse.x;
+                const dy = e.clientY - prevMouse.y;
+                spherical.theta -= dx * 0.008;
+                spherical.phi = Math.max(0.2, Math.min(Math.PI - 0.2, spherical.phi - dy * 0.008));
+                updateCameraPosition();
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+            dom.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                spherical.radius = Math.max(10, Math.min(40, spherical.radius + e.deltaY * 0.015));
+                updateCameraPosition();
+            }, { passive: false });
+
+            window.addEventListener('resize', onWindowResize);
+
+            update3DParams();
+            animate3D();
+        }
+
+        function updateCameraPosition() {
+            if (!camera) return;
+            camera.position.x = spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
+            camera.position.y = spherical.radius * Math.cos(spherical.phi);
+            camera.position.z = spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function reset3DCamera() {
+            spherical = { radius: 22, theta: 0.65, phi: 1.12 };
+            updateCameraPosition();
+            showToast('Đã đặt lại góc nhìn chuẩn', '🎯');
+        }
+
+        function toggleAutoRotate() {
+            autoRotate = !autoRotate;
+            const btn = document.getElementById('btn-autorotate');
+            btn.textContent = autoRotate ? '🔄 Tự xoay: Bật' : '⏸️ Tự xoay: Tắt';
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('three-container');
+            if (!container || !renderer || !camera) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w === 0 || h === 0) return;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        function set3DShape(shape) {
+            currentShape = shape;
+            ['quad_pyramid', 'tri_pyramid'].forEach(s => {
+                const btn = document.getElementById('shape-btn-' + s);
+                if (s === shape) {
+                    btn.className = 'shape-3d-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow transition';
+                } else {
+                    btn.className = 'shape-3d-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+                }
+            });
+
+            document.getElementById('formula-p').innerHTML = shape === 'quad_pyramid' ? '$2a$' : '$\\frac{3a}{2}$';
+            document.getElementById('formula-sb').innerHTML = shape === 'quad_pyramid' ? '$a^2$' : '$\\frac{a^2\\sqrt{3}}{4}$';
+            renderMath(document.getElementById('tab-3d'));
+
+            update3DParams();
+        }
+
+        function set3DMode(mode) {
+            currentMode = mode;
+            ['solid', 'wireframe', 'section'].forEach(m => {
+                const btn = document.getElementById('mode-btn-' + m);
+                if (m === mode) {
+                    btn.className = 'mode-3d-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-indigo-950 text-white shadow transition';
+                } else {
+                    btn.className = 'mode-3d-btn py-2.5 px-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+                }
+            });
+            build3DShape();
+        }
+
+        function build3DShape() {
+            if (!shapeGroup) return;
+            while (shapeGroup.children.length > 0) {
+                shapeGroup.remove(shapeGroup.children[0]);
+            }
+
+            const a = parseFloat(document.getElementById('slider-a').value) * 0.85;
+            const H = parseFloat(document.getElementById('slider-h').value) * 0.85;
+            const isWire = currentMode === 'wireframe';
+            const isSection = currentMode === 'section';
+
+            const sides = currentShape === 'quad_pyramid' ? 4 : 3;
+            const radiusOut = a / (2 * Math.sin(Math.PI / sides));
+            const rIn = a / (2 * Math.tan(Math.PI / sides));
+
+            const geom = new THREE.ConeGeometry(radiusOut, H, sides, 1, false);
+            const rotOffset = sides === 4 ? Math.PI / 4 : Math.PI / 6;
+            geom.rotateY(rotOffset);
+
+            const color = currentShape === 'quad_pyramid' ? 0x2563eb : 0x6366f1;
+            const mat = new THREE.MeshPhongMaterial({
+                color: color,
+                transparent: !isWire,
+                opacity: isWire ? 1 : (isSection ? 0.35 : 0.65),
+                wireframe: isWire,
+                side: THREE.DoubleSide,
+                shininess: 80
+            });
+
+            const mesh = new THREE.Mesh(geom, mat);
+            shapeGroup.add(mesh);
+
+            const edges = new THREE.EdgesGeometry(geom);
+            const edgeMat = new THREE.LineBasicMaterial({ color: 0xf43f5e, linewidth: 2 });
+            shapeGroup.add(new THREE.LineSegments(edges, edgeMat));
+
+            const yBottom = -H / 2;
+            const yTop = H / 2;
+
+            const hMat = new THREE.LineBasicMaterial({ color: 0x34d399, linewidth: 3 });
+            const hGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, yBottom, 0),
+                new THREE.Vector3(0, yTop, 0)
+            ]);
+            shapeGroup.add(new THREE.Line(hGeo, hMat));
+
+            const dMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, linewidth: 3 });
+            const ohGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, yBottom, 0),
+                new THREE.Vector3(0, yBottom, rIn)
+            ]);
+            shapeGroup.add(new THREE.Line(ohGeo, dMat));
+
+            const shGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, yTop, 0),
+                new THREE.Vector3(0, yBottom, rIn)
+            ]);
+            shapeGroup.add(new THREE.Line(shGeo, dMat));
+
+            if (isSection) {
+                const triShape = new THREE.Shape();
+                triShape.moveTo(0, yBottom);
+                triShape.lineTo(rIn, yBottom);
+                triShape.lineTo(0, yTop);
+                triShape.closePath();
+                const secGeo = new THREE.ShapeGeometry(triShape);
+                secGeo.rotateY(-Math.PI / 2);
+                const secMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+                shapeGroup.add(new THREE.Mesh(secGeo, secMat));
+            }
+        }
+
+        function update3DParams() {
+            const a = parseFloat(document.getElementById('slider-a').value);
+            const h = parseFloat(document.getElementById('slider-h').value);
+            document.getElementById('val-a').textContent = a.toFixed(1);
+            document.getElementById('val-h').textContent = h.toFixed(1);
+
+            let p, oh, sb;
+            if (currentShape === 'quad_pyramid') {
+                p = 2 * a;
+                oh = a / 2;
+                sb = a * a;
+            } else {
+                p = (3 * a) / 2;
+                oh = (a * Math.sqrt(3)) / 6;
+                sb = (a * a * Math.sqrt(3)) / 4;
+            }
+
+            const d = Math.sqrt(h * h + oh * oh);
+            const sxq = p * d;
+            const stp = sxq + sb;
+            const v = (sb * h) / 3;
+
+            document.getElementById('calc-p').textContent = `${p.toFixed(2)} cm`;
+            document.getElementById('calc-d').textContent = `${d.toFixed(2)} cm`;
+            document.getElementById('calc-sb').textContent = `${sb.toFixed(2)} cm²`;
+            document.getElementById('calc-sxq').textContent = `${sxq.toFixed(2)} cm²`;
+            document.getElementById('calc-stp').textContent = `${stp.toFixed(2)} cm²`;
+            document.getElementById('calc-v').textContent = `${v.toFixed(2)} cm³`;
+
+            build3DShape();
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            if (autoRotate && !isDragging && shapeGroup) {
+                shapeGroup.rotation.y += 0.008;
+            }
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. INTERACTIVE QUIZ MODULE (12 QUESTIONS TOÁN 8)
+        // ---------------------------------------------------------------------
+        const quizQuestions = [
+            {
+                level: 'Nhận biết',
+                q: 'Cho $\\triangle ABC$ vuông tại $A$ có $AB = 6\\text{ cm}, AC = 8\\text{ cm}$. Độ dài cạnh huyền $BC$ bằng bao nhiêu?',
+                options: ['$10\\text{ cm}$', '$14\\text{ cm}$', '$48\\text{ cm}$', '$100\\text{ cm}$'],
+                ans: 0,
+                exp: 'Áp dụng định lý Pytago: $BC = \\sqrt{AB^2 + AC^2} = \\sqrt{6^2 + 8^2} = \\sqrt{100} = 10\\text{ cm}$.'
+            },
+            {
+                level: 'Nhận biết',
+                q: 'Tổng số đo bốn góc của một tứ giác bất kỳ bằng bao nhiêu độ?',
+                options: ['$180^\\circ$', '$270^\\circ$', '$360^\\circ$', '$540^\\circ$'],
+                ans: 2,
+                exp: 'Định lý: Tổng các góc của một tứ giác bằng $360^\\circ$.'
+            },
+            {
+                level: 'Thông hiểu',
+                q: 'Cho tứ giác $ABCD$ có $\\widehat{A} = 80^\\circ, \\widehat{B} = 110^\\circ, \\widehat{C} = 70^\\circ$. Số đo góc $D$ là:',
+                options: ['$80^\\circ$', '$100^\\circ$', '$110^\\circ$', '$120^\\circ$'],
+                ans: 1,
+                exp: '$\\widehat{D} = 360^\\circ - (80^\\circ + 110^\\circ + 70^\\circ) = 360^\\circ - 260^\\circ = 100^\\circ$.'
+            },
+            {
+                level: 'Nhận biết',
+                q: 'Khẳng định nào sau đây là ĐÚNG về dấu hiệu nhận biết hình bình hành?',
+                options: ['Tứ giác có hai cạnh đối song song là hình bình hành', 'Tứ giác có hai đường chéo bằng nhau là hình bình hành', 'Tứ giác có hai đường chéo cắt nhau tại trung điểm của mỗi đường là hình bình hành', 'Hình thang có hai góc kề một đáy bằng nhau là hình bình hành'],
+                ans: 2,
+                exp: 'Tứ giác có hai đường chéo cắt nhau tại trung điểm mỗi đường là hình bình hành.'
+            },
+            {
+                level: 'Thông hiểu',
+                q: 'Hình thoi có độ dài hai đường chéo lần lượt là $6\\text{ cm}$ và $8\\text{ cm}$. Độ dài cạnh của hình thoi đó là:',
+                options: ['$5\\text{ cm}$', '$7\\text{ cm}$', '$10\\text{ cm}$', '$14\\text{ cm}$'],
+                ans: 0,
+                exp: 'Hai đường chéo hình thoi vuông góc và cắt nhau tại trung điểm mỗi đường, tạo thành 4 tam giác vuông có hai cạnh góc vuông là $3\\text{ cm}$ và $4\\text{ cm} \\Rightarrow$ cạnh hình thoi bằng $\\sqrt{3^2 + 4^2} = 5\\text{ cm}$.'
+            },
+            {
+                level: 'Thông hiểu',
+                q: 'Cho $\\triangle ABC$, lấy $M \\in AB, N \\in AC$ sao cho $MN \\parallel BC$. Biết $AM = 3\\text{ cm}, MB = 6\\text{ cm}, AN = 4\\text{ cm}$. Độ dài đoạn thẳng $NC$ là:',
+                options: ['$2\\text{ cm}$', '$6\\text{ cm}$', '$8\\text{ cm}$', '$12\\text{ cm}$'],
+                ans: 2,
+                exp: 'Theo định lý Thalès: $\\frac{AM}{MB} = \\frac{AN}{NC} \\Rightarrow \\frac{3}{6} = \\frac{4}{NC} \\Rightarrow NC = 8\\text{ cm}$.'
+            },
+            {
+                level: 'Nhận biết',
+                q: 'Độ dài đường trung bình của một tam giác có tính chất nào sau đây?',
+                options: ['Bằng cạnh thứ ba', 'Bằng nửa cạnh thứ ba', 'Bằng hai lần cạnh thứ ba', 'Bằng $\\frac{1}{3}$ cạnh thứ ba'],
+                ans: 1,
+                exp: 'Đường trung bình của tam giác thì song song với cạnh thứ ba và bằng nửa cạnh ấy.'
+            },
+            {
+                level: 'Thông hiểu',
+                q: 'Cho $\\triangle ABC$ có $AB = 6\\text{ cm}, AC = 8\\text{ cm}$. Đường phân giác trong góc $A$ cắt $BC$ tại $D$. Tỉ số $\\frac{DB}{DC}$ bằng:',
+                options: ['$\\frac{3}{4}$', '$\\frac{4}{3}$', '$\\frac{3}{7}$', '$\\frac{4}{7}$'],
+                ans: 0,
+                exp: 'Theo tính chất đường phân giác trong tam giác: $\\frac{DB}{DC} = \\frac{AB}{AC} = \\frac{6}{8} = \\frac{3}{4}$.'
+            },
+            {
+                level: 'Thông hiểu',
+                q: 'Nếu $\\triangle A\'B\'C\' \\backsim \\triangle ABC$ theo tỉ số đồng dạng $k = \\frac{1}{3}$ thì tỉ số chu vi của $\\triangle A\'B\'C\'$ và $\\triangle ABC$ bằng:',
+                options: ['$\\frac{1}{8}$', '$\\frac{1}{3}$', '$3$', '$8$'],
+                ans: 1,
+                exp: 'Tỉ số chu vi của hai tam giác đồng dạng bằng tỉ số đồng dạng $k = \\frac{1}{3}$.'
+            },
+            {
+                level: 'Nhận biết',
+                q: 'Mặt đáy của hình chóp tứ giác đều là hình gì?',
+                options: ['Hình chữ nhật', 'Hình thoi', 'Hình vuông', 'Hình bình hành'],
+                ans: 2,
+                exp: 'Hình chóp tứ giác đều có đáy là hình vuông và các mặt bên là 4 tam giác cân bằng nhau.'
+            },
+            {
+                level: 'Thông hiểu',
+                q: 'Một hình chóp tứ giác đều có độ dài cạnh đáy $a = 6\\text{ cm}$ và độ dài trung đoạn $d = 5\\text{ cm}$. Diện tích xung quanh của hình chóp đó là:',
+                options: ['$30\\text{ cm}^2$', '$60\\text{ cm}^2$', '$96\\text{ cm}^2$', '$120\\text{ cm}^2$'],
+                ans: 1,
+                exp: 'Nửa chu vi đáy $p = \\frac{4 \\cdot 6}{2} = 12\\text{ cm}$. Diện tích xung quanh: $S_{xq} = p \\cdot d = 12 \\cdot 5 = 60\\text{ cm}^2$.'
+            },
+            {
+                level: 'Vận dụng',
+                q: 'Một hình chóp tứ giác đều có cạnh đáy $a = 6\\text{ cm}$ và chiều cao $h = 4\\text{ cm}$. Thể tích của hình chóp đó là:',
+                options: ['$24\\text{ cm}^3$', '$48\\text{ cm}^3$', '$72\\text{ cm}^3$', '$144\\text{ cm}^3$'],
+                ans: 1,
+                exp: 'Diện tích đáy $S_{\\text{đáy}} = 6^2 = 36\\text{ cm}^2$. Thể tích: $V = \\frac{1}{3} S_{\\text{đáy}} \\cdot h = \\frac{1}{3} \\cdot 36 \\cdot 4 = 48\\text{ cm}^3$.'
+            }
+        ];
+
+        let userAnswers = new Array(quizQuestions.length).fill(null);
+        let quizSubmitted = false;
+        let quizSeconds = 900;
+        let quizTimerInterval;
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-questions-container');
+            const palette = document.getElementById('quiz-palette');
+            container.innerHTML = '';
+            palette.innerHTML = '';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            quizQuestions.forEach((item, idx) => {
+                const badgeColor = item.level === 'Nhận biết' ? 'bg-blue-100 text-blue-800' :
+                                   item.level === 'Thông hiểu' ? 'bg-indigo-100 text-indigo-800' :
+                                   item.level === 'Vận dụng' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+
+                let optsHTML = '';
+                item.options.forEach((opt, oIdx) => {
+                    optsHTML += `
+                        <label id="opt-label-${idx}-${oIdx}" onclick="selectQuizOption(${idx}, ${oIdx})" class="flex items-center gap-3 p-3.5 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 cursor-pointer transition bg-slate-50/60">
+                            <span id="opt-badge-${idx}-${oIdx}" class="w-7 h-7 rounded-lg bg-white border border-slate-300 flex items-center justify-center text-xs font-extrabold text-slate-700 flex-shrink-0">${letters[oIdx]}</span>
+                            <span class="text-sm sm:text-base text-slate-800 font-medium">${opt}</span>
+                        </label>
+                    `;
+                });
+
+                const card = document.createElement('div');
+                card.id = `q-card-${idx}`;
+                card.className = 'glass-card p-5 sm:p-6 rounded-3xl shadow-soft transition';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="font-extrabold text-indigo-950 text-sm">Câu ${idx + 1}</span>
+                        <span class="px-3 py-0.5 rounded-full text-[11px] font-extrabold ${badgeColor}">${item.level}</span>
+                    </div>
+                    <p class="text-slate-900 font-bold text-base mb-4 leading-relaxed">${item.q}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${optsHTML}</div>
+                    <div id="explanation-${idx}" class="hidden mt-4 p-4 rounded-2xl bg-blue-50/90 border border-blue-200 text-sm text-slate-800">
+                        <div class="font-extrabold text-blue-900 mb-1">💡 Lời giải chi tiết:</div>
+                        <div>${item.exp}</div>
+                    </div>
+                `;
+                container.appendChild(card);
+
+                const pBtn = document.createElement('button');
+                pBtn.id = `palette-btn-${idx}`;
+                pBtn.textContent = idx + 1;
+                pBtn.onclick = () => {
+                    document.getElementById(`q-card-${idx}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+                };
+                pBtn.className = 'h-9 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 border border-slate-200 hover:border-indigo-400 transition';
+                palette.appendChild(pBtn);
+            });
+
+            renderMath(container);
+            startQuizTimer();
+        }
+
+        function selectQuizOption(qIdx, oIdx) {
+            if (quizSubmitted) return;
+            playTone(520, 'sine', 0.06, 0.08);
+            userAnswers[qIdx] = oIdx;
+
+            for (let i = 0; i < 4; i++) {
+                const lbl = document.getElementById(`opt-label-${qIdx}-${i}`);
+                const bdg = document.getElementById(`opt-badge-${qIdx}-${i}`);
+                if (i === oIdx) {
+                    lbl.className = 'flex items-center gap-3 p-3.5 rounded-2xl border-2 border-indigo-600 bg-indigo-50/90 cursor-pointer transition shadow-sm';
+                    bdg.className = 'w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-extrabold flex-shrink-0';
+                } else {
+                    lbl.className = 'flex items-center gap-3 p-3.5 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 cursor-pointer transition bg-slate-50/60';
+                    bdg.className = 'w-7 h-7 rounded-lg bg-white border border-slate-300 flex items-center justify-center text-xs font-extrabold text-slate-700 flex-shrink-0';
+                }
+            }
+
+            const pBtn = document.getElementById(`palette-btn-${qIdx}`);
+            pBtn.className = 'h-9 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition';
+            const answeredCount = userAnswers.filter(a => a !== null).length;
+            document.getElementById('quiz-progress-text').textContent = `${answeredCount}/${quizQuestions.length}`;
+        }
+
+        function startQuizTimer() {
+            clearInterval(quizTimerInterval);
+            quizTimerInterval = setInterval(() => {
+                if (quizSubmitted) return;
+                quizSeconds--;
+                if (quizSeconds <= 0) {
+                    clearInterval(quizTimerInterval);
+                    submitQuiz();
+                    return;
+                }
+                const m = String(Math.floor(quizSeconds / 60)).padStart(2, '0');
+                const s = String(quizSeconds % 60).padStart(2, '0');
+                document.getElementById('quiz-timer').textContent = `${m}:${s}`;
+            }, 1000);
+        }
+
+        function submitQuiz() {
+            if (quizSubmitted) return;
+            quizSubmitted = true;
+            clearInterval(quizTimerInterval);
+
+            let correct = 0;
+            quizQuestions.forEach((item, idx) => {
+                const chosen = userAnswers[idx];
+                const isRight = chosen === item.ans;
+                if (isRight) correct++;
+
+                for (let i = 0; i < 4; i++) {
+                    const lbl = document.getElementById(`opt-label-${idx}-${i}`);
+                    const bdg = document.getElementById(`opt-badge-${idx}-${i}`);
+                    lbl.classList.remove('cursor-pointer', 'hover:border-indigo-400');
+
+                    if (i === item.ans) {
+                        lbl.className = 'flex items-center gap-3 p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 transition';
+                        bdg.className = 'w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-extrabold flex-shrink-0';
+                    } else if (i === chosen && !isRight) {
+                        lbl.className = 'flex items-center gap-3 p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50 transition';
+                        bdg.className = 'w-7 h-7 rounded-lg bg-rose-600 text-white flex items-center justify-center text-xs font-extrabold flex-shrink-0';
+                    }
+                }
+
+                document.getElementById(`explanation-${idx}`).classList.remove('hidden');
+
+                const pBtn = document.getElementById(`palette-btn-${idx}`);
+                pBtn.className = isRight
+                    ? 'h-9 rounded-xl text-xs font-extrabold bg-emerald-500 text-white shadow-sm'
+                    : 'h-9 rounded-xl text-xs font-extrabold bg-rose-500 text-white shadow-sm';
+            });
+
+            const score = ((correct / quizQuestions.length) * 10).toFixed(1);
+            const wrong = quizQuestions.length - correct;
+            const rank = score >= 8.5 ? 'Xuất Sắc 🌟' : score >= 7.0 ? 'Khá Giỏi 👍' : score >= 5.0 ? 'Đạt Yêu Cầu 📚' : 'Cần Cố Gắng 💪';
+
+            document.getElementById('quiz-score-val').textContent = score;
+            document.getElementById('quiz-correct-count').textContent = correct;
+            document.getElementById('quiz-wrong-count').textContent = wrong;
+            document.getElementById('quiz-rank-badge').textContent = `Xếp loại: ${rank}`;
+            document.getElementById('quiz-summary-text').textContent = `Bạn đã trả lời đúng ${correct}/${quizQuestions.length} câu hỏi Toán 8. Hãy xem lời giải chi tiết từng câu bên dưới!`;
+
+            document.getElementById('quiz-result-banner').classList.remove('hidden');
+            document.getElementById('btn-submit-quiz').classList.add('hidden');
+            document.getElementById('btn-retry-quiz').classList.remove('hidden');
+
+            document.getElementById('quiz-result-banner').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            if (score >= 7.0) {
+                playSuccessSound();
+                confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+            } else {
+                playErrorSound();
+            }
+        }
+
+        function resetQuiz() {
+            userAnswers = new Array(quizQuestions.length).fill(null);
+            quizSubmitted = false;
+            quizSeconds = 900;
+            document.getElementById('quiz-timer').textContent = '15:00';
+            document.getElementById('quiz-result-banner').classList.add('hidden');
+            document.getElementById('btn-submit-quiz').classList.remove('hidden');
+            document.getElementById('btn-retry-quiz').classList.add('hidden');
+            document.getElementById('quiz-progress-text').textContent = `0/${quizQuestions.length}`;
+            renderQuiz();
+            showToast('Đã tạo lại đề kiểm tra Toán 8 mới!', '🔄');
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. RPG GEOMETRY BATTLE GAME
+        // ---------------------------------------------------------------------
+        let heroHP = 100;
+        let bossHP = 150;
+        let gameScore = 0;
+        let gameCombo = 1;
+        let highScore = 0;
+        let gameIndex = 0;
+        let gamePool = [];
+
+        function startGame() {
+            heroHP = 100;
+            bossHP = 150;
+            gameScore = 0;
+            gameCombo = 1;
+            gameIndex = 0;
+            gamePool = [...quizQuestions].sort(() => Math.random() - 0.5);
+
+            document.getElementById('game-start-screen').classList.add('hidden');
+            document.getElementById('game-end-screen').classList.add('hidden');
+            document.getElementById('game-battle-screen').classList.remove('hidden');
+
+            updateBattleHUD();
+            loadBattleQuestion();
+        }
+
+        function updateBattleHUD() {
+            document.getElementById('game-score').textContent = gameScore;
+            document.getElementById('game-combo').textContent = `x${gameCombo}`;
+            document.getElementById('hero-hp-text').textContent = `${Math.max(0, heroHP)} / 100 HP`;
+            document.getElementById('boss-hp-text').textContent = `${Math.max(0, bossHP)} / 150 HP`;
+            document.getElementById('hero-hp-bar').style.width = `${Math.max(0, heroHP)}%`;
+            document.getElementById('boss-hp-bar').style.width = `${Math.max(0, (bossHP / 150) * 100)}%`;
+        }
+
+        function loadBattleQuestion() {
+            if (gameIndex >= gamePool.length) {
+                gamePool = [...quizQuestions].sort(() => Math.random() - 0.5);
+                gameIndex = 0;
+            }
+            const item = gamePool[gameIndex];
+            document.getElementById('game-q-num').textContent = `Lượt đấu #${gameIndex + 1}`;
+            const qBox = document.getElementById('game-question-text');
+            qBox.innerHTML = item.q;
+
+            const optsBox = document.getElementById('game-options');
+            optsBox.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+            item.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'flex items-center gap-3 p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-600 hover:bg-indigo-50 text-left font-bold text-sm sm:text-base transition transform active:scale-98';
+                btn.innerHTML = `<span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-800 flex items-center justify-center text-xs font-extrabold flex-shrink-0">${letters[idx]}</span><span>${opt}</span>`;
+                btn.onclick = () => handleBattleAnswer(idx, item.ans);
+                optsBox.appendChild(btn);
+            });
+
+            renderMath(document.getElementById('game-battle-screen'));
+        }
+
+        function handleBattleAnswer(chosen, correct) {
+            const heroBox = document.getElementById('hero-box');
+            const bossBox = document.getElementById('boss-box');
+            const slashFx = document.getElementById('slash-fx');
+            const log = document.getElementById('battle-log');
+
+            if (chosen === correct) {
+                playSuccessSound();
+                const dmg = 25 * gameCombo;
+                bossHP -= dmg;
+                gameScore += 50 * gameCombo;
+                gameCombo = Math.min(3, gameCombo + 1);
+
+                log.textContent = `⚔️ Chính xác! Bạn gây ${dmg} sát thương cho Boss!`;
+                log.className = 'text-xs text-emerald-400 font-bold';
+
+                slashFx.classList.remove('hidden');
+                bossBox.classList.add('animate-shake');
+                setTimeout(() => {
+                    slashFx.classList.add('hidden');
+                    bossBox.classList.remove('animate-shake');
+                }, 500);
+            } else {
+                playErrorSound();
+                const dmg = 25;
+                heroHP -= dmg;
+                gameCombo = 1;
+
+                log.textContent = `💥 Sai rồi! Chúa Tể phản đòn gây ${dmg} sát thương!`;
+                log.className = 'text-xs text-rose-400 font-bold';
+
+                heroBox.classList.add('animate-shake');
+                setTimeout(() => heroBox.classList.remove('animate-shake'), 500);
+            }
+
+            updateBattleHUD();
+
+            if (bossHP <= 0) {
+                setTimeout(() => endGame(true), 600);
+            } else if (heroHP <= 0) {
+                setTimeout(() => endGame(false), 600);
+            } else {
+                gameIndex++;
+                setTimeout(loadBattleQuestion, 650);
+            }
+        }
+
+        function endGame(victory) {
+            document.getElementById('game-battle-screen').classList.add('hidden');
+            document.getElementById('game-end-screen').classList.remove('hidden');
+
+            if (gameScore > highScore) {
+                highScore = gameScore;
+                document.getElementById('game-highscore').textContent = highScore;
+            }
+            document.getElementById('game-final-score').textContent = gameScore;
+
+            if (victory) {
+                document.getElementById('game-end-icon').textContent = '🏆';
+                document.getElementById('game-end-title').textContent = 'CHIẾN THẮNG VANG DỘI!';
+                document.getElementById('game-end-title').className = 'text-3xl font-extrabold text-amber-300';
+                document.getElementById('game-end-desc').textContent = 'Tuyệt vời! Bạn đã hạ gục Chúa Tể Hình Chóp bằng kiến thức Toán 8 sắc bén!';
+                confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+            } else {
+                document.getElementById('game-end-icon').textContent = '🛡️';
+                document.getElementById('game-end-title').textContent = 'HẾT MÁU RỒI!';
+                document.getElementById('game-end-title').className = 'text-3xl font-extrabold text-rose-400';
+                document.getElementById('game-end-desc').textContent = 'Đừng nản chí! Hãy ôn lại công thức Toán 8 ở phần Bài giảng rồi quay lại phục thù nhé!';
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // INITIALIZE APP ON LOAD
+        // ---------------------------------------------------------------------
+        window.addEventListener('DOMContentLoaded', () => {
+            renderMath();
+            init3D();
+            renderQuiz();
+        });
+    </script>
+</body>
+</html>
